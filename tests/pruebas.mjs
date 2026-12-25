@@ -1,9 +1,9 @@
 // Pruebas de los cálculos. Correr con:  node --test tests/pruebas.mjs   (datos ficticios)
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mx, igualDinero, parseFecha } from '../js/modules/utilidades.js';
+import { mx, num, igualDinero, parseFecha } from '../js/modules/utilidades.js';
 import * as Q from '../js/modules/quincena.js';
-import { extraerCartera, numQ } from '../js/modules/cartera.js';
+import { extraerCartera, numQ, situacionDe } from '../js/modules/cartera.js';
 import { calcularReporte, cifras, fueraDeFecha } from '../js/modules/calculo.js';
 import { aCsv, deCsv, COLUMNAS } from '../js/modules/historial.js';
 
@@ -78,4 +78,42 @@ test('comparativo', () => {
   const p = { cuentas: 3, prestado: 50, por_cobrar: 1, cobro_quincena: 1, ganancia_esperada: 1, cobrado: 1, atrasados: 0, pct_atraso: 3.1 };
   assert.deepEqual(cifras(R, p).map(c => c.delta), ['-1', '+$50', '$0', '$0', '$0', '$0', '0', '+1.9 pts']);
   assert.equal(cifras(R, null)[0].delta, '');
+});
+
+// ---- Fallas encontradas en la auditoría de la v2.2.1 ----
+test('un cliente llamado "Total ..." no corta la lectura', () => {
+  const f = base(); f.splice(1, 0, ['Total Soluciones', 3000, 500, '8Q', 7, 1, 500, 'Al corriente', '30/08/2026']);
+  const c = extraerCartera(hoja(f));
+  assert.equal(c.rows.length, 5); assert.deepEqual(c.avisos, []);
+});
+test('estados: negaciones y desconocidos', () => {
+  const casos = { 'Atrasado': 'atrasado', 'EN ATRASO': 'atrasado', 'Liquidado': 'liquidado', 'Al corriente': 'corriente', 'Al día': 'corriente',
+    'Sin atraso': 'corriente', 'No atrasado': 'corriente', 'Por liquidar': null, 'No liquidado': null, 'Vencido': null, '': null };
+  for (const [t, s] of Object.entries(casos)) assert.equal(situacionDe(t), s, t);
+  const f = base(); f[0][7] = 'Vencido';
+  assert.deepEqual(niveles(extraerCartera(hoja(f))), ['warn']);
+});
+test('cuenta terminada sin liquidar, negativos y filas tras TOTALES avisan', () => {
+  const a = base(); a[0] = ['Cliente B', 3000, 500, '8Q', 8, 0, 0, 'Al corriente', '30/08/2026'];
+  assert.deepEqual(niveles(extraerCartera(hoja(a))), ['warn']);
+  const b = base(); b[0][1] = -3000;
+  assert.deepEqual(niveles(extraerCartera(hoja(b))), ['error']);
+  assert.deepEqual(niveles(extraerCartera([...hoja(base()), base()[0]])), ['error']);
+});
+test('importes de texto: coma decimal se rechaza', () => {
+  assert.equal(num('$1,234.50'), 1234.5); assert.equal(num('-$500'), -500);
+  for (const t of ['1234,50', '1.234,50', '1,23', '', 'abc']) assert.ok(Number.isNaN(num(t)), t);
+});
+test('año fuera de rango y fecha de 1900 no se aceptan', () => {
+  assert.equal(Q.leerQuincena('Primera de Enero 9926'), null);
+  assert.equal(parseFecha(15), null);
+});
+test('CSV: punto y coma sí; repetidos, folio ajeno y fórmulas no', () => {
+  const l = (folio, q) => [folio, q, 'x', 1, 2, 3, 4, 5, 6, 7, 3.1];
+  const csv = (sep, ...f) => [COLUMNAS, ...f].map(x => x.join(sep)).join('\r\n');
+  assert.equal(deCsv(csv(';', l('HDC-2026-23', 'Primera de Diciembre 2026')))[0].pct_atraso, 3.1);
+  assert.throws(() => deCsv(csv(',', l('HDC-2026-01', 'a'), l('HDC-2026-01', 'b'))), /repetido/);
+  assert.throws(() => deCsv(csv(',', l('HDC-2026-22', 'Primera de Diciembre 2026'))), /no corresponde/);
+  assert.throws(() => deCsv(csv(',', l('HDC-2026-99', 'a'))), /folio/);
+  assert.throws(() => deCsv(csv(',', l('HDC-2026-01', '=1+1'))), /fórmula/);
 });

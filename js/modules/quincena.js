@@ -1,12 +1,14 @@
 // quincena.js · Todo lo que depende de "qué quincena es": cobro, folio y título.
 import { MESES } from './utilidades.js';
 
+export const anioValido = a => Number.isInteger(a) && a >= 2020 && a <= 2100;
+
 // "Segunda de Diciembre 2026" -> {tipo, mes, anio}. null si no se entiende.
 export function leerQuincena(texto) {
   const m = /^(primera|segunda)\s+(?:quincena\s+)?de\s+([a-z]+)\s+(?:de[l]?\s+)?(\d{4})$/i.exec(String(texto ?? '').trim());
   if (!m) return null;
   const mes = MESES.findIndex(x => x.toLowerCase() === m[2].toLowerCase()) + 1;
-  if (!mes) return null;
+  if (!mes || !anioValido(+m[3])) return null;
   return { tipo: m[1].toLowerCase() === 'primera' ? 'Primera' : 'Segunda', mes, anio: +m[3] };
 }
 

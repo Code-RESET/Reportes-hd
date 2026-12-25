@@ -1,6 +1,6 @@
 // vista.js · Convierte datos en HTML. No calcula ni guarda nada.
 import { esc, mx, ddmmaaaa } from './utilidades.js';
-import { cifras, esAtrasado, textoNuevos } from './calculo.js';
+import { cifras, esAtrasado, pct1, textoNuevos } from './calculo.js';
 
 const NIVELES = { error: 'Revisa antes de imprimir:', warn: 'Atención:', info: 'Nota:' };
 
@@ -14,7 +14,7 @@ export function htmlAvisos(avisos) {
 }
 
 export function htmlReporte({ folio, titulo, datosAl, impreso, R, keep, nuevos, liquidados, prev }) {
-  const valor = it => (it.f === '$' ? mx(it.v) : it.f === '%' ? (it.v * 100).toFixed(1) + '%' : it.v);
+  const valor = it => (it.f === '$' ? mx(it.v) : it.f === '%' ? pct1(it.v).toFixed(1) + '%' : it.v);
   const resumen = cifras(R, prev).map(it => `<div><div class="lab">${it.lab}</div><div class="val">${valor(it)}</div>
     <div class="delta">${it.delta ? 'vs ant.: ' + it.delta : '&nbsp;'}</div></div>`).join('');
   const td = celdas => celdas.map(c => `<td>${esc(c)}</td>`).join('');
