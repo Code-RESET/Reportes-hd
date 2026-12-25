@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { mx, igualDinero, parseFecha } from '../js/modules/utilidades.js';
 import * as Q from '../js/modules/quincena.js';
 import { extraerCartera, numQ } from '../js/modules/cartera.js';
-import { calcularReporte, cifras } from '../js/modules/calculo.js';
+import { calcularReporte, cifras, fueraDeFecha } from '../js/modules/calculo.js';
 import { aCsv, deCsv, COLUMNAS } from '../js/modules/historial.js';
 
 const HDR = ['NOMBRE', 'MONTO', 'PAGO Q', 'PLAZO', 'Q PAGADAS', 'Q RESTANTES', 'SALDO', 'ESTADO', 'INICIO'];
@@ -56,6 +56,14 @@ test('lo que antes fallaba en silencio ahora avisa', () => {
   assert.deepEqual(niveles(c), ['warn']); assert.equal(c.rows[1].quincenas, 12);
   const s = base(); s[1][8] = '';
   assert.ok(niveles(extraerCartera(hoja(s))).includes('error'));
+});
+test('solo 15 y 30: avisa del que inicia entre dos cobros', () => {
+  const previo = q => Q.fechaCobroDe(Q.anterior(q)).getTime();
+  assert.equal(previo({ tipo: 'Primera', mes: 1, anio: 2027 }), new Date(2026, 11, 30).getTime());
+  assert.equal(previo({ tipo: 'Primera', mes: 3, anio: 2027 }), new Date(2027, 1, 28).getTime());
+  const f = base(); f[0][8] = '20/12/2026'; f[1][8] = '15/12/2026';
+  const r = calcularReporte(extraerCartera(hoja(f)).rows, new Date(2026, 11, 30));
+  assert.deepEqual(fueraDeFecha(r.keep, new Date(2026, 11, 15)).map(x => x.nombre), ['Cliente B']);
 });
 test('faltan columnas: error claro', () => {
   assert.throws(() => extraerCartera([['NOMBRE', 'MONTO']]), /faltan estas columnas/);

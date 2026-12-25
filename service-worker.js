@@ -1,7 +1,7 @@
 // service-worker.js · Guarda la app en el dispositivo para usarla sin internet.
 // IMPORTANTE: al cambiar CUALQUIER archivo de la app, sube VERSION. Si no, los
 // dispositivos que ya la instalaron seguirán usando la versión vieja.
-const VERSION = 'v2.1.0';
+const VERSION = 'v2.2.0';
 const PREFIJO = 'reportes-hd-';
 const CACHE = PREFIJO + VERSION;
 const ARCHIVOS = [

@@ -33,6 +33,9 @@ export function calcularReporte(rows, fechaCobro) {
   return { keep, nuevos, liquidados, posteriores, resumen };
 }
 
+// Los préstamos solo inician el 15 o el 30. Uno que inicia entre dos cobros trae mal la fecha.
+export const fueraDeFecha = (keep, cobroAnterior) => keep.filter(r => r.inicio > cobroAnterior);
+
 const pct1 = p => Math.round(p * 1000) / 10; // 0.0567 -> 5.7
 
 // Renglón que se guarda en el historial (mismas columnas que historial.csv)

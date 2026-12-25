@@ -19,10 +19,13 @@ export function fechaCobroDe({ tipo, mes, anio }) {
   return new Date(anio, mes - 1, tipo === 'Primera' ? 15 : Math.min(30, ultimo));
 }
 
-const numero = ({ tipo, mes }) => (mes - 1) * 2 + (tipo === 'Primera' ? 1 : 2); // 1 a 24
-const armarFolio = (anio, n) => `HDC-${anio}-${String(n).padStart(2, '0')}`;
+export const anterior = ({ tipo, mes, anio }) =>
+  tipo === 'Segunda' ? { tipo: 'Primera', mes, anio }
+    : mes > 1 ? { tipo: 'Segunda', mes: mes - 1, anio } : { tipo: 'Segunda', mes: 12, anio: anio - 1 };
 
-export const folioDe = q => armarFolio(q.anio, numero(q));
-export const folioAnterior = q => (numero(q) > 1 ? armarFolio(q.anio, numero(q) - 1) : armarFolio(q.anio - 1, 24));
+const numero = ({ tipo, mes }) => (mes - 1) * 2 + (tipo === 'Primera' ? 1 : 2); // 1 a 24
+
+export const folioDe = q => `HDC-${q.anio}-${String(numero(q)).padStart(2, '0')}`;
+export const folioAnterior = q => folioDe(anterior(q));
 export const tituloDe = q => `${q.tipo} de ${MESES[q.mes - 1]} ${q.anio}`;
 export const nombreArchivo = q => `HDCredit_Reporte_${q.tipo}_${MESES[q.mes - 1]}_${q.anio}`;

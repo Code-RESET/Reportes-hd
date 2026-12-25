@@ -2,12 +2,12 @@
 import { MESES, ddmmaaaa, isoDe, deIso } from './modules/utilidades.js';
 import * as Q from './modules/quincena.js';
 import { extraerCartera } from './modules/cartera.js';
-import { calcularReporte, filaHistorial } from './modules/calculo.js';
+import { calcularReporte, filaHistorial, fueraDeFecha } from './modules/calculo.js';
 import * as Historial from './modules/historial.js';
 import { leerExcel, crearExcel } from './modules/excel.js';
 import { htmlAvisos, htmlReporte, htmlHistorial } from './modules/vista.js';
 
-const VERSION = 'v2.1.0'; // al cambiarla, cambia también VERSION en service-worker.js
+const VERSION = 'v2.2.0'; // al cambiarla, cambia también VERSION en service-worker.js
 const $ = id => document.getElementById(id);
 
 let cartera = null; // lo leído del Excel; solo vive en memoria
@@ -35,8 +35,7 @@ const quincena = () => ({ tipo: $('tipo').value, mes: +$('mes').value, anio: +$(
 
 function ponerQuincena(q) {
   $('tipo').value = q.tipo; $('mes').value = q.mes; $('anio').value = q.anio;
-  $('fcobro').value = isoDe(Q.fechaCobroDe(q));
-  $('resumenQuincena').textContent = `${Q.tituloDe(q)} (${Q.folioDe(q)})`;
+  $('resumenQuincena').textContent = `${Q.tituloDe(q)} · cobro ${ddmmaaaa(Q.fechaCobroDe(q))}`;
 }
 
 function cambiarQuincena() {
@@ -82,14 +81,16 @@ async function abrirExcel(e) {
 function generar() {
   if (!cartera) return;
   ocultarResultado(); // si algo falla abajo, no queda a la vista un reporte viejo
-  if (!$('fcobro').value || !$('datosal').value) throw new Error('falta la fecha de cobro o la de "Datos al".');
-  const q = quincena(), fCobro = deIso($('fcobro').value), folio = Q.folioDe(q), titulo = Q.tituloDe(q);
+  if (!$('datosal').value) throw new Error('falta la fecha de "Datos al".');
+  const q = quincena(), fCobro = Q.fechaCobroDe(q), folio = Q.folioDe(q), titulo = Q.tituloDe(q);
   const { resumen, posteriores, ...listas } = calcularReporte(cartera.rows, fCobro);
   const prev = Historial.leer().find(f => f.folio === Q.folioAnterior(q)) || null;
 
   const avisos = [...cartera.avisos];
   const qExcel = Q.leerQuincena(cartera.quincenaExport);
   if (qExcel && Q.folioDe(qExcel) !== folio) avisos.push({ nivel: 'warn', msg: `El Excel es de "${cartera.quincenaExport}" y elegiste "${titulo}".` });
+  const raros = fueraDeFecha(listas.keep, Q.fechaCobroDe(Q.anterior(q)));
+  if (raros.length) avisos.push({ nivel: 'warn', msg: `Los préstamos solo inician el 15 o el 30 (en febrero, el último día). Corrige la fecha en tu app: ${raros.map(r => `${r.nombre} (${ddmmaaaa(r.inicio)})`).join(', ')}. Por ahora sí cuentan en el cobro de esta quincena.` });
   if (posteriores.length) avisos.push({ nivel: 'info', msg: `Omití ${posteriores.length} préstamo(s) que inician después del ${ddmmaaaa(fCobro)}: ${posteriores.map(r => r.nombre).join(', ')}.` });
   if (!prev) avisos.push({ nivel: 'info', msg: `No hay ${Q.folioAnterior(q)} en el historial, así que el comparativo sale "sin dato".` });
 
@@ -167,7 +168,7 @@ ponerQuincena(Q.quincenaDeHoy(new Date()));
 $('btnElegir').addEventListener('click', () => $('archivo').click());
 $('archivo').addEventListener('change', accion('No pude leer el Excel', abrirExcel));
 for (const id of ['tipo', 'mes', 'anio']) $(id).addEventListener('change', accion('No pude cambiar la quincena', cambiarQuincena));
-for (const id of ['fcobro', 'datosal']) $(id).addEventListener('change', accion('No pude generar el reporte', generar));
+$('datosal').addEventListener('change', accion('No pude generar el reporte', generar));
 $('btnListo').addEventListener('click', accion('No pude guardar o imprimir', guardarEImprimir));
 $('btnGuardar').addEventListener('click', accion('No pude guardar en el historial', guardarEnHistorial));
 $('btnExcel').addEventListener('click', accion('No pude crear el Excel', async () => {
