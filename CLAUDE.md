@@ -12,7 +12,12 @@ Desarrollador: Ing. Luis Ángel Díaz Bernal. Empresa: CODE-RESET.
 - Responsive: PC, tablet, iPhone, Android.
 
 ## Pantalla de login obligatoria
-Logo pequeño + "Desarrollado por: Ing. Luis Ángel Díaz Bernal" + "Compañía: CODE-RESET".
+Logo pequeño (`assets/logo-code-reset.png`, triángulo azul) + "Desarrollado por: Ing. Luis Ángel Díaz Bernal" + "Compañía: CODE-RESET".
+
+## Logo de Code-Reset
+- Usar siempre `assets/logo-code-reset.png`. Nunca el relojito verde del esqueleto viejo (`logo.svg`).
+- En PNG, no SVG: el modo oscuro de algunos navegadores cambia los colores del SVG.
+- Los íconos de instalación (`icon-192.png`, `icon-512.png`) son los de cada app o cliente; si no hay, el de Code-Reset.
 
 ## Cómo agregar un módulo nuevo
 1. Copiar js/modules/dashboard.js y renombrar.

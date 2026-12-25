@@ -1,7 +1,7 @@
 // service-worker.js · Guarda la app en el dispositivo para usarla sin internet.
 // IMPORTANTE: al cambiar CUALQUIER archivo de la app, sube VERSION. Si no, los
 // dispositivos que ya la instalaron seguirán usando la versión vieja.
-const VERSION = 'v2.2.0';
+const VERSION = 'v2.2.1';
 const PREFIJO = 'reportes-hd-';
 const CACHE = PREFIJO + VERSION;
 const ARCHIVOS = [
@@ -10,7 +10,7 @@ const ARCHIVOS = [
   './js/modules/utilidades.js', './js/modules/quincena.js', './js/modules/cartera.js',
   './js/modules/calculo.js', './js/modules/historial.js', './js/modules/excel.js', './js/modules/vista.js',
   './vendor/exceljs-4.4.0.min.js',
-  './assets/logo.svg', './assets/icono.svg', './assets/apple-touch-icon.png', './assets/icon-maskable-512.png', './assets/icon-192.png', './assets/icon-512.png',
+  './assets/logo-code-reset.png', './assets/apple-touch-icon.png', './assets/icon-maskable-512.png', './assets/icon-192.png', './assets/icon-512.png',
 ];
 
 self.addEventListener('install', e => {
