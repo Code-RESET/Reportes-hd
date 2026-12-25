@@ -7,7 +7,7 @@ import * as Historial from './modules/historial.js';
 import { leerExcel, crearExcel } from './modules/excel.js';
 import { htmlAvisos, htmlReporte, htmlHistorial } from './modules/vista.js';
 
-const VERSION = 'v2.0.0'; // al cambiarla, cambia también VERSION en service-worker.js
+const VERSION = 'v2.1.0'; // al cambiarla, cambia también VERSION en service-worker.js
 const $ = id => document.getElementById(id);
 
 let cartera = null; // lo leído del Excel; solo vive en memoria
