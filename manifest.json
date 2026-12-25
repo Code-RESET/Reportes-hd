@@ -1,16 +1,17 @@
 {
-  "name": "Code-Reset App",
-  "short_name": "CodeReset",
-  "description": "Aplicación desarrollada por Code-Reset — Ing. Luis Ángel Díaz Bernal",
+  "id": "./",
+  "name": "Reporte quincenal HD Crédit",
+  "short_name": "Reporte HD",
+  "description": "Genera el reporte quincenal de cartera a partir del Excel. Desarrollado por Code-Reset.",
+  "lang": "es-MX",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#000000",
-  "theme_color": "#000000",
-  "orientation": "portrait-primary",
+  "background_color": "#e9edf3",
+  "theme_color": "#1F3864",
   "icons": [
     { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" }
+    { "src": "assets/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

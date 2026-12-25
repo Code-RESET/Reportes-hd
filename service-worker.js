@@ -1,51 +1,36 @@
-// ============================================================
-// service-worker.js
-// Cache básico de los archivos estáticos del shell (cache-first).
-// Al agregar módulos nuevos, súmalos a CORE_ASSETS si quieres que
-// funcionen offline. Subir CACHE_VERSION cada vez que cambies
-// archivos base para forzar actualización en los teléfonos.
-// ============================================================
-
-const CACHE_VERSION = "code-reset-v1";
-const CORE_ASSETS = [
-  "./",
-  "./index.html",
-  "./manifest.json",
-  "./css/styles.css",
-  "./js/router.js",
-  "./js/auth.js",
-  "./js/firebase-config.js",
-  "./js/modules/dashboard.js",
-  "./assets/logo.svg",
-  "./assets/icon-192.png",
-  "./assets/icon-512.png"
+// service-worker.js · Guarda la app en el dispositivo para usarla sin internet.
+// IMPORTANTE: al cambiar CUALQUIER archivo de la app, sube VERSION. Si no, los
+// dispositivos que ya la instalaron seguirán usando la versión vieja.
+const VERSION = 'v2.2.0';
+const PREFIJO = 'reportes-hd-';
+const CACHE = PREFIJO + VERSION;
+const ARCHIVOS = [
+  './', './index.html', './manifest.json', './css/styles.css',
+  './js/errores.js', './js/app.js',
+  './js/modules/utilidades.js', './js/modules/quincena.js', './js/modules/cartera.js',
+  './js/modules/calculo.js', './js/modules/historial.js', './js/modules/excel.js', './js/modules/vista.js',
+  './vendor/exceljs-4.4.0.min.js',
+  './assets/logo.svg', './assets/icono.svg', './assets/apple-touch-icon.png', './assets/icon-maskable-512.png', './assets/icon-192.png', './assets/icon-512.png',
 ];
 
-self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(CACHE_VERSION).then((cache) => cache.addAll(CORE_ASSETS))
-  );
-  self.skipWaiting();
+self.addEventListener('install', e => {
+  // cache:'reload' baja todo del servidor, no de la caché normal del navegador
+  e.waitUntil(caches.open(CACHE)
+    .then(c => c.addAll(ARCHIVOS.map(u => new Request(u, { cache: 'reload' }))))
+    .then(() => self.skipWaiting()));
 });
 
-self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
-        keys.filter((k) => k !== CACHE_VERSION).map((k) => caches.delete(k))
-      )
-    )
-  );
-  self.clients.claim();
+self.addEventListener('activate', e => {
+  // Solo borra versiones viejas de ESTA app: en GitHub Pages todas tus apps
+  // comparten dominio, y borrar todo dejaría a las demás sin modo offline.
+  e.waitUntil(caches.keys()
+    .then(ks => Promise.all(ks.filter(k => k.startsWith(PREFIJO) && k !== CACHE).map(k => caches.delete(k))))
+    .then(() => self.clients.claim()));
 });
 
-self.addEventListener("fetch", (event) => {
-  // No cachear llamadas a Firebase/Google — siempre red directa.
-  if (event.request.url.includes("firebase") || event.request.url.includes("googleapis")) {
-    return;
-  }
-
-  event.respondWith(
-    caches.match(event.request).then((cached) => cached || fetch(event.request))
-  );
+self.addEventListener('fetch', e => {
+  if (e.request.method !== 'GET') return;
+  e.respondWith(caches.open(CACHE)
+    .then(c => c.match(e.request, { ignoreSearch: true }))
+    .then(guardado => guardado || fetch(e.request)));
 });

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="fondo" cx=".3" cy=".4" r=".55"><stop offset="0" stop-color="#07382b"/><stop offset=".55" stop-color="#061d18"/><stop offset="1" stop-color="#060a0a"/></radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="120" fill="url(#fondo)"/>
+  <g>
+    <!-- Barras -->
+    <rect x="43" y="272" width="52" height="96" rx="12" fill="#14161d"/>
+    <rect x="121" y="222" width="52" height="146" rx="12" fill="#14161d"/>
+    <rect x="199" y="170" width="52" height="198" rx="12" fill="#0a9468"/>
+    <rect x="276" y="116" width="52" height="252" rx="12" fill="#0bb487"/>
+    <rect x="158" y="217" width="196" height="13" rx="6.5" fill="#0bb487"/>
+    <!-- HD -->
+    <path fill="#c3c5c9" fill-rule="evenodd" d="M123 50h29v55h61V50h29v140h-29v-60h-61v60h-29zM269 50h56c45 0 70 28 70 70s-25 70-70 70h-56zM298 73v95h25c27 0 42-18 42-48s-15-47-42-47z"/>
+    <!-- Distintivo: hoja de reporte con palomita -->
+    <path fill="#fff" d="M357 292h58l34 34v98a12 12 0 0 1-12 12h-80a12 12 0 0 1-12-12V304a12 12 0 0 1 12-12z"/>
+    <path fill="#b9c4c1" d="M415 292l34 34h-26a8 8 0 0 1-8-8z"/>
+    <path fill="none" stroke="#1F3864" stroke-width="9" stroke-linecap="round" d="M363 322h30M363 345h66"/>
+    <path fill="none" stroke="#0a9468" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" d="M368 392l20 20 38-40"/>
+  </g>
+</svg>

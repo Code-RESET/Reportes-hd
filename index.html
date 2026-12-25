@@ -1,75 +1,86 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es-MX">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
-<title>Code-Reset App</title>
-
-<!-- PWA -->
-<link rel="manifest" href="manifest.json" />
-<meta name="theme-color" content="#000000" />
-<link rel="apple-touch-icon" href="assets/icon-192.png" />
-<meta name="apple-mobile-web-app-capable" content="yes" />
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<meta name="apple-mobile-web-app-title" content="Code-Reset" />
-
-<link rel="icon" href="assets/icon-192.png" />
-<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="css/styles.css" />
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Reporte HD Crédit</title>
+<meta name="theme-color" content="#1F3864">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Reporte HD">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="assets/icon-192.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="stylesheet" href="css/styles.css">
+<!-- Va primero y sin "defer": así atrapa también los errores de carga de los demás archivos -->
+<script src="js/errores.js"></script>
+<script src="vendor/exceljs-4.4.0.min.js" defer></script>
+<script src="js/app.js" type="module"></script>
 </head>
 <body>
+<header class="app no-print">
+  <img src="assets/icono.svg" alt="" width="40" height="40">
+  <h1>Reporte quincenal · HD Crédit</h1>
+  <nav>
+    <a href="#/reporte" data-ruta="reporte">Reporte</a>
+    <a href="#/historial" data-ruta="historial">Historial</a>
+  </nav>
+</header>
 
-<!-- ===================== PANTALLA DE LOGIN ===================== -->
-<section id="login-screen" class="screen">
-  <div class="login-card">
-    <img src="assets/logo.svg" alt="Code-Reset" class="login-logo" />
-    <h1 class="login-title">CODE-RESET</h1>
-    <p class="login-subtitle" id="app-name-slot">Nombre de la app</p>
+<main>
+  <div id="errores" class="aviso error no-print" role="alert" hidden></div>
 
-    <form id="login-form" autocomplete="off">
-      <label class="field">
-        <span>Correo</span>
-        <input type="email" id="login-email" required autocomplete="username" />
-      </label>
-      <label class="field">
-        <span>Contraseña</span>
-        <input type="password" id="login-password" required autocomplete="current-password" />
-      </label>
-      <p id="login-error" class="error-text" hidden></p>
-      <button type="submit" id="login-btn" class="btn-primary">Entrar</button>
-    </form>
+  <!-- ===== Vista: Reporte ===== -->
+  <section id="vista-reporte">
+    <div class="card no-print">
+      <input id="archivo" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+      <button id="btnElegir" class="grande">Elegir Excel de la cartera</button>
+      <p class="ayuda" id="estadoArchivo">El archivo se lee en este dispositivo. No se sube a ningún lado.</p>
 
-    <footer class="login-footer">
-      <p>Desarrollado por: <strong>Ing. Luis Ángel Díaz Bernal</strong></p>
-      <p>Compañía: <strong>CODE-RESET</strong></p>
-    </footer>
-  </div>
-</section>
+      <details id="ajustes">
+        <summary>Quincena: <b id="resumenQuincena"></b> · cambiar</summary>
+        <div class="grid">
+          <label>Quincena <select id="tipo"><option>Primera</option><option>Segunda</option></select></label>
+          <label>Mes <select id="mes"></select></label>
+          <label>Año <input id="anio" type="number" min="2020" max="2100"></label>
+          <label>Datos al <input id="datosal" type="date"></label>
+        </div>
+      </details>
+    </div>
 
-<!-- ===================== SHELL DE LA APP ===================== -->
-<section id="app-shell" class="screen" hidden>
-  <header class="app-header">
-    <img src="assets/logo.svg" alt="Code-Reset" class="header-logo" />
-    <nav id="app-nav" class="app-nav"><!-- router.js pinta los links según los módulos registrados --></nav>
-    <button id="logout-btn" class="btn-ghost">Salir</button>
-  </header>
+    <div id="resultado" hidden>
+      <div id="avisos" class="no-print" aria-live="polite"></div>
+      <div class="card no-print">
+        <button id="btnListo" class="grande">Guardar e imprimir / PDF</button>
+        <div class="acciones">
+          <button id="btnExcel" class="sec">Descargar Excel</button>
+          <button id="btnGuardar" class="sec">Solo guardar en historial</button>
+        </div>
+        <p class="ayuda" id="estadoHist" aria-live="polite"></p>
+      </div>
+      <div class="visor"><div id="reporte"></div></div>
+    </div>
+  </section>
 
-  <main id="app-content" class="app-content">
-    <!-- router.js inyecta aquí la vista activa -->
-  </main>
-</section>
+  <!-- ===== Vista: Historial ===== -->
+  <section id="vista-historial" class="no-print" hidden>
+    <div class="card">
+      <h2>Historial para el comparativo</h2>
+      <p class="ayuda">Vive solo en este dispositivo y navegador. Exporta el CSV cada quincena como respaldo.</p>
+      <div class="visor"><table class="hist" id="tablaHist"></table></div>
+      <div class="acciones">
+        <button class="sec" id="btnExportCsv">Exportar CSV</button>
+        <button class="sec" id="btnImportCsv">Importar CSV</button>
+        <input id="importCsv" type="file" accept=".csv,text/csv" hidden>
+      </div>
+      <p class="ayuda" id="estadoCsv" aria-live="polite"></p>
+    </div>
+  </section>
+</main>
 
-<script type="module" src="js/router.js"></script>
-<script type="module" src="js/auth.js"></script>
-
-<script>
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('service-worker.js').catch(err => {
-        console.warn('Service worker no registrado:', err);
-      });
-    });
-  }
-</script>
+<footer class="app no-print">
+  <img src="assets/logo.svg" alt="Code-Reset" width="24" height="24"><br>
+  Desarrollado por: <b>Ing. Luis Ángel Díaz Bernal</b> · Compañía: <b>CODE-RESET</b><br>
+  <span id="ver"></span>
+</footer>
 </body>
 </html>
