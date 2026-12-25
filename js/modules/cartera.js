@@ -10,16 +10,28 @@ export function numQ(plazo) {
   return /^(pago\s+)?[uú]nico$/i.test(txt(plazo)) ? 1 : null;
 }
 
+// Situación según el texto de ESTADO. null = no lo reconozco (se avisa y cuenta como activo).
+export function situacionDe(estado) {
+  const t = txt(estado).toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); // sin acentos
+  if (/\b(SIN|NO)\b.*ATRAS/.test(t)) return 'corriente';
+  if (/\b(NO|SIN|POR)\b/.test(t)) return null; // "Por liquidar" no es "Liquidado"
+  if (t.includes('ATRAS')) return 'atrasado';
+  if (t.includes('LIQUID')) return 'liquidado';
+  return /CORRIENTE|AL DIA|\bACTIV[OA]\b|VIGENTE/.test(t) ? 'corriente' : null;
+}
+
+const es = (celda, titulo) => txt(celda).toUpperCase() === titulo;
+
 // Devuelve { rows, avisos:[{nivel:'error'|'warn', msg}], quincenaExport }
 export function extraerCartera(filas) {
   const avisos = [];
   const avisar = (nivel, msg) => avisos.push({ nivel, msg });
 
-  const iHdr = filas.findIndex(r => txt(r[0]).toUpperCase() === 'NOMBRE');
-  if (iHdr < 0) throw new Error('No encontré la fila de encabezados (la que empieza con NOMBRE) en la hoja "Cartera Activa".');
+  const iHdr = filas.findIndex(r => r.some(c => es(c, 'NOMBRE')));
+  if (iHdr < 0) throw new Error('No encontré la fila de encabezados (la que trae NOMBRE) en la hoja "Cartera Activa".');
 
-  const filaQ = filas.slice(0, iHdr).find(r => txt(r[0]).toUpperCase() === 'QUINCENA');
-  const quincenaExport = filaQ ? txt(filaQ[1]) : '';
+  const filaQ = filas.slice(0, iHdr).find(r => r.some(c => es(c, 'QUINCENA')));
+  const quincenaExport = filaQ ? txt(filaQ[filaQ.findIndex(c => es(c, 'QUINCENA')) + 1]) : '';
 
   // Busca cada columna por su nombre, no por su posición
   const hdr = filas[iHdr].map(h => txt(h).toUpperCase());
@@ -29,11 +41,19 @@ export function extraerCartera(filas) {
 
   const rows = [];
   let totales = null;
+  const raros = new Map(); // estado no reconocido -> nombres
   for (let k = iHdr + 1; k < filas.length; k++) {
     const r = filas[k];
     const nombre = txt(r[idx.NOMBRE]);
-    if (/^TOTAL(ES)?\b/i.test(nombre)) { totales = r; break; }
     if (r.every(c => txt(c) === '')) continue; // fila vacía
+    if (es(nombre, 'NOMBRE') && es(r[idx.MONTO], 'MONTO')) continue; // encabezado repetido
+    // Un cliente puede llamarse "Total Soluciones": la fila de totales no trae estado ni inicio
+    const esTotales = /^TOTAL(ES)?\b/i.test(nombre) && !txt(r[idx.ESTADO]) && !txt(r[idx.INICIO]);
+    if (totales) {
+      if (!esTotales && nombre && parseFecha(r[idx.INICIO])) avisar('error', `Fila ${k + 1} (${nombre}): está después de TOTALES. No se incluyó.`);
+      continue;
+    }
+    if (esTotales) { totales = r; continue; }
 
     const donde = `Fila ${k + 1} (${nombre || 'sin nombre'})`;
     const o = {
@@ -49,6 +69,12 @@ export function extraerCartera(filas) {
     ];
     if (malos.length) { avisar('error', `${donde}: dato vacío o inválido en ${malos.join(', ')}. No se incluyó.`); continue; }
 
+    o.situacion = situacionDe(o.estado) ?? 'corriente';
+    if (situacionDe(o.estado) === null) raros.set(o.estado, [...(raros.get(o.estado) || []), nombre]);
+    if ([o.monto, o.pagoQ, o.qPag, o.qRest, o.saldo].some(n => n < 0)) avisar('error', `${donde}: trae una cantidad negativa. Se incluyó tal cual; corrígela en tu app.`);
+    if (!Number.isInteger(o.qPag) || !Number.isInteger(o.qRest)) avisar('warn', `${donde}: Q pagadas o restantes no es un número entero.`);
+    if (o.qRest === 0 && o.situacion !== 'liquidado') avisar('warn', `${donde}: ya no le quedan quincenas, pero no dice "Liquidado". Su pago de ${mx(o.pagoQ)} sigue contando en el cobro.`);
+
     // Total de quincenas del préstamo
     const q = numQ(o.plazo);
     o.quincenas = q ?? o.qPag + o.qRest;
@@ -57,6 +83,8 @@ export function extraerCartera(filas) {
     if (!igualDinero(o.saldo, o.pagoQ * o.qRest)) avisar('warn', `${donde}: el saldo es ${mx(o.saldo)}, pero pago Q × Q restantes da ${mx(o.pagoQ * o.qRest)}.`);
     rows.push(o);
   }
+
+  for (const [estado, nombres] of raros) avisar('warn', `No reconozco el estado "${estado || '(vacío)'}" de ${nombres.join(', ')}. Se contó como activo sin atraso.`);
 
   // Comparar contra los totales del propio Excel detecta filas perdidas
   if (!totales) avisar('warn', 'No encontré la fila TOTALES; no pude comprobar que se leyeron todas las cuentas.');

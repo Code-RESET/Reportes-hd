@@ -12,8 +12,9 @@ export const esc = s => String(s ?? '').replace(/[&<>"']/g,
 // Celda a número. Vacía o ilegible = NaN, nunca 0: un 0 inventado pasaría inadvertido.
 export function num(v) {
   if (typeof v === 'number') return v;
-  const s = txt(v).replace(/[$,\s]/g, '');
-  return s === '' ? NaN : Number(s);
+  const s = txt(v).replace(/[$\s]/g, '');
+  // Solo 1234.50 o 1,234.50. "1234,50" se rechaza: quitarle la coma daría 123450.
+  return /^-?(\d+|\d{1,3}(,\d{3})+)(\.\d+)?$/.test(s) ? Number(s.replace(/,/g, '')) : NaN;
 }
 
 // ---- Dinero ----
@@ -30,16 +31,18 @@ export function mx(n) {
 export const formatoExcel = n => (esEntero(n) ? '"$"#,##0' : '"$"#,##0.00');
 
 // ---- Fechas ----
+const siglo21 = d => (d.getFullYear() >= 2000 && d.getFullYear() <= 2100 ? d : null); // un 15/01/1900 es un error de captura
+
 // Acepta "dd/mm/aaaa", fecha de Excel o número de serie de Excel
 export function parseFecha(v) {
   if (typeof v === 'number') v = new Date(Date.UTC(1899, 11, 30) + v * 864e5);
   if (v instanceof Date) {
-    return isNaN(v) ? null : new Date(v.getUTCFullYear(), v.getUTCMonth(), v.getUTCDate());
+    return isNaN(v) ? null : siglo21(new Date(v.getUTCFullYear(), v.getUTCMonth(), v.getUTCDate()));
   }
   const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(txt(v));
   if (!m) return null;
   const d = new Date(+m[3], +m[2] - 1, +m[1]);
-  return d.getDate() === +m[1] && d.getMonth() === +m[2] - 1 ? d : null; // rechaza 31/02
+  return d.getDate() === +m[1] && d.getMonth() === +m[2] - 1 ? siglo21(d) : null; // rechaza 31/02
 }
 
 const dos = n => String(n).padStart(2, '0');

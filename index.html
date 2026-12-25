@@ -27,6 +27,7 @@
 </header>
 
 <main>
+  <div id="avisoVersion" class="aviso info no-print" role="status" hidden>Hay una versión nueva. <button id="btnActualizar" class="sec">Actualizar</button></div>
   <div id="errores" class="aviso error no-print" role="alert" hidden></div>
 
   <!-- ===== Vista: Reporte ===== -->
@@ -68,6 +69,7 @@
       <p class="ayuda">Vive solo en este dispositivo y navegador. Exporta el CSV cada quincena como respaldo.</p>
       <div class="visor"><table class="hist" id="tablaHist"></table></div>
       <div class="acciones">
+        <button id="btnReparar" hidden>Reparar historial</button>
         <button class="sec" id="btnExportCsv">Exportar CSV</button>
         <button class="sec" id="btnImportCsv">Importar CSV</button>
         <input id="importCsv" type="file" accept=".csv,text/csv" hidden>

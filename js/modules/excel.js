@@ -1,6 +1,6 @@
 // excel.js · Único archivo que conoce ExcelJS: lee el export y escribe el reporte.
 import { ddmmaaaa, formatoExcel } from './utilidades.js';
-import { cifras, esAtrasado, textoNuevos } from './calculo.js';
+import { cifras, esAtrasado, pct1, textoNuevos } from './calculo.js';
 
 function libro() {
   if (typeof ExcelJS === 'undefined') throw new Error('no se cargó la librería de Excel. Recarga la página con internet.');
@@ -22,10 +22,10 @@ export async function leerExcel(buffer) {
   catch { throw new Error('el archivo está dañado o no es un .xlsx.'); }
   const ws = wb.getWorksheet('Cartera Activa');
   if (!ws) throw new Error('no trae la hoja "Cartera Activa". Hojas encontradas: ' + (wb.worksheets.map(w => w.name).join(', ') || 'ninguna'));
-  const filas = [];
-  for (let f = 1; f <= ws.rowCount; f++) {
+  const filas = [], totalF = ws.rowCount, totalC = ws.columnCount; // leerlos en cada vuelta es muy lento
+  for (let f = 1; f <= totalF; f++) {
     const fila = [];
-    for (let c = 1; c <= ws.columnCount; c++) fila.push(simple(ws.getCell(f, c).value));
+    for (let c = 1; c <= totalC; c++) fila.push(simple(ws.getCell(f, c).value));
     filas.push(fila);
   }
   return filas;
@@ -54,7 +54,7 @@ export async function crearExcel(D) {
   cifras(R, prev).forEach((it, k) => {
     const f = k < 4 ? 4 : 7, [a, b] = bloques[k % 4];
     poner(a + f, it.lab, { size: 9, bold: true, color: { argb: GRIS } }, b + f);
-    const c = poner(a + (f + 1), it.v, { bold: true, size: 13 }, b + (f + 1));
+    const c = poner(a + (f + 1), it.f === '%' ? pct1(it.v) / 100 : it.v, { bold: true, size: 13 }, b + (f + 1));
     c.alignment = { horizontal: 'left' };
     if (it.f === '$') dinero(c, it.v);
     if (it.f === '%') c.numFmt = '0.0%';

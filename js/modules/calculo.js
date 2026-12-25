@@ -1,8 +1,8 @@
 // calculo.js · Reglas del reporte: quién entra, cifras del resumen y comparativo. Sin pantalla.
 import { centavos, mx } from './utilidades.js';
 
-export const esAtrasado = r => r.estado.toUpperCase().includes('ATRAS');
-const esLiquidado = r => r.estado.toUpperCase().includes('LIQUID');
+export const esAtrasado = r => r.situacion === 'atrasado';
+const esLiquidado = r => r.situacion === 'liquidado';
 
 export function calcularReporte(rows, fechaCobro) {
   const cobro = fechaCobro.getTime();
@@ -36,7 +36,7 @@ export function calcularReporte(rows, fechaCobro) {
 // Los préstamos solo inician el 15 o el 30. Uno que inicia entre dos cobros trae mal la fecha.
 export const fueraDeFecha = (keep, cobroAnterior) => keep.filter(r => r.inicio > cobroAnterior);
 
-const pct1 = p => Math.round(p * 1000) / 10; // 0.0567 -> 5.7
+export const pct1 = p => Math.round(p * 1000) / 10; // 0.0567 -> 5.7
 
 // Renglón que se guarda en el historial (mismas columnas que historial.csv)
 export const filaHistorial = D => ({
